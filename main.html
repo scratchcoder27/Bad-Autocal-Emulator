@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoR / AUTOCAL Emulator</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/simple.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <header id="app-header">
+    <div class="header-section header-left">
+      <h1>RoR &amp; AUTOCAL Emulator</h1>
+    </div>
+
+    <div class="header-section header-center" id="tick-controls">
+      <button id="tick-pause-btn" type="button">Resume</button>
+      <button id="tick-step-btn" type="button">Step</button>
+      <label class="tick-speed-label">
+        Speed
+        <input type="range" id="tick-speed-input" min="1" max="100" value="1" step="1">
+        <span id="tick-speed-value">1 tick/s</span>
+      </label>
+      <span id="tick-counter">Tick: 0</span>
+    </div>
+
+    <div class="header-section header-right">
+      <button id="settings-btn" type="button" title="Settings">&#9881;</button>
+    </div>
+  </header>
+
+  <div id="main-body">
+
+    <div id="canvas-wrapper">
+      <div id="canvas">
+        <svg id="connections-layer"></svg>
+        <div id="devices-layer"></div>
+      </div>
+    </div>
+
+    <aside id="config-panel">
+      <h2>Config</h2>
+      <div id="config-content" class="config-content">
+        <p class="config-empty">Select a device on the canvas to configure it.</p>
+      </div>
+    </aside>
+
+  </div>
+
+  <footer id="device-library-panel">
+    <div id="device-library-header">
+      <input type="text" id="device-search" placeholder="Search devices...">
+    </div>
+    <div id="device-list"></div>
+  </footer>
+
+</div>
+
+<dialog id="settings-dialog">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <p class="config-empty">Your devices, positions, configs and scripts are saved automatically in this browser.</p>
+    <h3>AUTOCAL limits</h3>
+    <p class="config-empty">Apply to every AUTOCAL unit.</p>
+    <div class="config-row">
+      <label for="setting-max-clock">Max clock speed (AUTOCAL_MAX_CLOCK)</label>
+      <input id="setting-max-clock" type="number" min="1" step="1">
+    </div>
+    <div class="config-row">
+      <label for="setting-max-stack">Max stack size (values)</label>
+      <input id="setting-max-stack" type="number" min="1" step="1">
+    </div>
+    <div class="config-row">
+      <label for="setting-max-buffer">Max buffer length (characters)</label>
+      <input id="setting-max-buffer" type="number" min="1" step="1">
+    </div>
+    <h3>Workspace</h3>
+    <button id="reset-workspace-btn" type="button">Reset workspace</button>
+    <menu>
+      <button id="settings-close-btn" value="close">Close</button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="code-editor-dialog">
+  <div class="code-editor-header">
+    <h2 id="code-editor-title">Programmable Machine</h2>
+    <button id="code-editor-close-btn" type="button">Close</button>
+  </div>
+  <p id="code-editor-help" class="config-empty">
+    Helpers available in code: <code>get(channel)</code>, <code>set(channel, value)</code>,
+    <code>state</code> (persists between ticks), <code>log(...)</code>. Runs once per tick,
+    inside a sandboxed worker.
+  </p>
+  <div id="code-editor-container"></div>
+  <div id="code-editor-status" class="config-empty">OK</div>
+</dialog>
+
+<dialog id="autocal-dialog">
+  <div class="code-editor-header">
+    <h2 id="autocal-dialog-title">AUTOCAL</h2>
+    <button id="autocal-dialog-close-btn" type="button">Close</button>
+  </div>
+  <div class="autocal-toolbar">
+    <button id="autocal-power-btn" type="button">Power On</button>
+    <button id="autocal-debug-open-btn" type="button">Debugger</button>
+    <span id="autocal-dialog-status" class="config-empty">Off</span>
+  </div>
+  <div id="autocal-editor-container"></div>
+  <p id="autocal-dialog-hint" class="config-empty">
+    MS-ES1.1 script. Editing is only available while the unit is powered off;
+    while running, the currently executing line is highlighted.
+  </p>
+</dialog>
+
+<dialog id="autocal-debug-dialog">
+  <div class="code-editor-header">
+    <h2 id="autocal-debug-title">AUTOCAL Debugger</h2>
+    <button id="autocal-debug-close-btn" type="button">Close</button>
+  </div>
+  <div class="autocal-toolbar">
+    <button id="autocal-debug-power-btn" type="button">Power On</button>
+    <label title="While held, ticks don't advance the script; use the step buttons instead">
+      <input type="checkbox" id="autocal-debug-hold"> Hold execution
+    </label>
+    <button id="autocal-debug-step-btn" type="button" title="Run exactly one instruction (holds execution; powers on at line 1 if off)">Step instruction</button>
+    <button id="autocal-debug-tick-btn" type="button" title="Run one full tick's worth of instructions (up to the clock speed)">Run tick</button>
+    <span id="autocal-debug-status" class="config-empty">Off</span>
+  </div>
+  <div class="debug-grid">
+    <section class="debug-panel">
+      <h3>Program</h3>
+      <div id="autocal-debug-program" class="debug-listing"></div>
+    </section>
+    <div class="debug-side">
+      <section class="debug-panel">
+        <h3>Registers</h3>
+        <div id="autocal-debug-registers" class="debug-kv"></div>
+      </section>
+      <section class="debug-panel">
+        <h3>Buffer <span id="autocal-debug-buffer-meta" class="debug-meta"></span></h3>
+        <div id="autocal-debug-buffer" class="debug-value"></div>
+      </section>
+      <section class="debug-panel">
+        <h3>Stack <span id="autocal-debug-stack-meta" class="debug-meta"></span></h3>
+        <div id="autocal-debug-stack" class="debug-rows"></div>
+      </section>
+      <section class="debug-panel">
+        <h3>Variables <span id="autocal-debug-vars-meta" class="debug-meta"></span></h3>
+        <div id="autocal-debug-vars" class="debug-rows"></div>
+      </section>
+    </div>
+  </div>
+  <p class="config-empty">
+    Stepping sends RoR signals as usual, but they only become readable on the next RoR tick (use the header's Step).
+  </p>
+</dialog>
+
+<dialog id="terminal-dialog">
+  <div class="code-editor-header">
+    <h2 id="terminal-dialog-title">RoR Terminal</h2>
+    <button id="terminal-dialog-close-btn" type="button">Close</button>
+  </div>
+  <pre id="terminal-dialog-screen" class="terminal-screen terminal-screen-large"></pre>
+  <div class="terminal-prompt-row">
+    <span class="terminal-prompt-label">&gt;</span>
+    <input id="terminal-dialog-input" type="text" autocomplete="off" spellcheck="false">
+  </div>
+  <p class="config-empty">
+    Commands: chan &lt;channel&gt;, send &lt;value&gt;, start &lt;value&gt;, stop, clear. Up/Down recalls earlier commands. Esc closes this dialog.<br>
+    Text formatting: &sect;0-&sect;f colours, &sect;k obfuscated, &sect;l bold, &sect;m strikethrough, &sect;n underline, &sect;o italic, &sect;r reset.
+  </p>
+</dialog>
+
+<script src="ror.js"></script>
+<script src="autocal.js"></script>
+<script src="terminal.js"></script>
+<script src="buttonpanel.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

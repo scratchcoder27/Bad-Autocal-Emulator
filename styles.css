@@ -1,0 +1,904 @@
+/* ==========================================================================
+ *  RoR / AUTOCAL Emulator - dark, functional "control panel" theme
+ *  ==========================================================================
+ *  Design intent: this app simulates redstone/electronics hardware, so it
+ *  should read like instrumentation - a control room, not a SaaS dashboard.
+ *  Flat bordered surfaces (no soft card shadows), an amber accent standing
+ *  in for an indicator lamp, and a deliberate split between two typefaces:
+ *  a plain sans for UI chrome (labels, buttons, headings) and monospace for
+ *  anything that IS data - channel names, live values, code, status text.
+ *  The terminal device keeps its own diegetic green CRT palette; everything
+ *  else uses the tokens below.
+ *  ========================================================================== */
+
+:root {
+  /* Surfaces, darkest to lightest */
+  --bg-canvas: #0c0e12;      /* workspace floor - devices sit above this */
+  --bg-app: #101319;         /* page background */
+  --bg-panel: #161a22;       /* header / sidebar / footer chrome */
+  --bg-elevated: #1d222c;    /* device boxes, inputs, list items */
+  --bg-elevated-hover: #262c38;
+
+  /* Borders */
+  --border: #262c37;
+  --border-strong: #3a4150;
+
+  /* Text */
+  --text-primary: #e7eaee;
+  --text-secondary: #99a3b3;
+  --text-muted: #666f80;
+
+  /* Accent - amber, like a powered indicator lamp on a control panel */
+  --accent: #e2a53d;
+  --accent-strong: #f2bb5c;
+  --accent-dim: rgba(226, 165, 61, 0.16);
+  --accent-ink: #1c1404; /* dark text used on top of a solid accent fill */
+
+  /* Status */
+  --danger: #e2685f;
+  --danger-dim: rgba(226, 104, 95, 0.14);
+  --ok: #5cc08a;
+
+  /* Terminal device screen - its own diegetic palette, deliberately not
+   *    tied to the accent above (it's a device's CRT, not app chrome). */
+  --terminal-bg: #08090a;
+  --terminal-green: #33ff55;
+  --terminal-amber: #ff9933;
+
+  /* Type */
+  --font-ui: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  --radius: 3px;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button, input, select, .device, .device-list-item {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+}
+
+/* Visible keyboard focus everywhere interactive */
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Thin dark scrollbars so they don't clash with the dark chrome */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--bg-panel);
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-panel);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* ---------- Base form controls ---------- */
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 5px 8px;
+}
+
+button {
+  cursor: pointer;
+}
+button:hover {
+  background: var(--bg-elevated-hover);
+  border-color: var(--accent);
+}
+button:active {
+  background: var(--bg-canvas);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type="checkbox"], input[type="radio"], input[type="range"] {
+  accent-color: var(--accent);
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+}
+
+label {
+  color: var(--text-secondary);
+}
+
+#app {
+display: flex;
+flex-direction: column;
+height: 100vh;
+width: 100vw;
+overflow: hidden;
+}
+
+/* ---------- Header ---------- */
+
+#app-header {
+flex: 0 0 auto;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 16px;
+padding: 8px 12px;
+background: var(--bg-panel);
+border-bottom: 1px solid var(--border);
+}
+
+.header-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-left h1 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+#tick-controls.header-center {
+flex: 1 1 auto;
+justify-content: center;
+flex-wrap: wrap;
+}
+
+.tick-speed-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+#tick-speed-value {
+font-family: var(--font-mono);
+color: var(--text-primary);
+min-width: 4.5em;
+display: inline-block;
+}
+
+#tick-counter {
+white-space: nowrap;
+font-family: var(--font-mono);
+color: var(--text-secondary);
+font-size: 0.85rem;
+}
+
+.header-right {
+  flex: 0 0 auto;
+}
+
+#settings-btn {
+font-size: 1rem;
+line-height: 1;
+}
+
+/* ---------- Main body (canvas + config panel) ---------- */
+
+#main-body {
+flex: 1 1 auto;
+display: flex;
+min-height: 0;
+min-width: 0;
+}
+
+#canvas-wrapper {
+flex: 1 1 auto;
+position: relative;
+overflow: auto;
+min-width: 0;
+min-height: 0;
+background: var(--bg-canvas);
+border-right: 1px solid var(--border);
+}
+
+#canvas {
+position: relative;
+width: 2400px;
+height: 1600px;
+background-color: var(--bg-canvas);
+/* A faint positioning grid - functional (alignment/spacing reference
+ *    while placing and dragging devices), not decoration. */
+background-image: radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+background-size: 24px 24px;
+}
+
+#connections-layer {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+pointer-events: none;
+}
+
+#connections-layer line {
+opacity: 0.85;
+}
+
+#devices-layer {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+}
+
+.device {
+  position: absolute;
+  min-width: 130px;
+  min-height: 60px;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+}
+
+.device.selected {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.device-body {
+  width: 100%;
+  height: 100%;
+  padding: 6px 8px;
+}
+
+.device-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+  margin-bottom: 5px;
+}
+
+.device-value {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.device-channel-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+}
+
+.device-channel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.device-channel-row input {
+  width: 100%;
+}
+
+.device-value-small {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.bar-outer {
+  width: 100%;
+  height: 10px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+}
+
+.device-status {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.device-status-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+#config-panel {
+flex: 0 0 280px;
+overflow-y: auto;
+padding: 12px;
+background: var(--bg-panel);
+border-left: 1px solid var(--border);
+}
+
+#config-panel h2 {
+font-size: 0.85rem;
+font-weight: 600;
+margin: 0 0 12px 0;
+color: var(--text-secondary);
+}
+
+.config-content h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 0 0 10px 0;
+  color: var(--text-primary);
+}
+
+.config-content h4 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin: 14px 0 8px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.config-empty {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.config-row {
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.config-row label {
+  font-size: 0.78rem;
+}
+
+.channel-config-item {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.channel-config-item .config-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ---------- Bottom device library panel ---------- */
+
+#device-library-panel {
+flex: 0 0 140px;
+display: flex;
+flex-direction: column;
+padding: 8px 12px;
+background: var(--bg-panel);
+border-top: 1px solid var(--border);
+min-height: 0;
+}
+
+#device-library-header {
+flex: 0 0 auto;
+margin-bottom: 6px;
+}
+
+#device-search {
+width: 100%;
+max-width: 320px;
+}
+
+#device-list {
+flex: 1 1 auto;
+display: flex;
+align-items: flex-start;
+gap: 10px;
+overflow-x: auto;
+overflow-y: hidden;
+min-height: 0;
+}
+
+.device-list-item {
+  flex: 0 0 auto;
+  min-width: 120px;
+  padding: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  cursor: grab;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.device-list-item:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+/* ---------- Dialogs (base) ---------- */
+
+dialog {
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 16px;
+}
+
+dialog::backdrop {
+  background: rgba(4, 6, 10, 0.7);
+}
+
+dialog h2 {
+  color: var(--text-primary);
+}
+
+dialog menu {
+  margin: 12px 0 0 0;
+  padding: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- Settings dialog ---------- */
+
+#settings-dialog {
+min-width: 260px;
+}
+
+/* ---------- Code editor dialog ---------- */
+
+#code-editor-dialog {
+width: 640px;
+max-width: 92vw;
+padding: 14px;
+}
+
+.code-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.code-editor-header h2 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+#code-editor-help {
+margin: 0 0 8px 0;
+}
+
+#code-editor-container {
+border: 1px solid var(--border-strong);
+border-radius: var(--radius);
+height: 320px;
+margin-bottom: 8px;
+overflow: hidden;
+}
+
+#code-editor-container .CodeMirror {
+height: 100%;
+font-size: 0.85rem;
+}
+
+#code-editor-status {
+margin: 0;
+font-family: var(--font-mono);
+}
+
+/* ---------- AUTOCAL dialog ---------- */
+
+#autocal-dialog {
+width: 640px;
+max-width: 92vw;
+padding: 14px;
+}
+
+.autocal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+#autocal-dialog-status {
+font-family: var(--font-mono);
+}
+
+#autocal-editor-container {
+border: 1px solid var(--border-strong);
+border-radius: var(--radius);
+height: 320px;
+margin-bottom: 8px;
+overflow: hidden;
+}
+
+#autocal-editor-container .CodeMirror {
+height: 100%;
+font-size: 0.85rem;
+}
+
+.cm-autocal-current-line {
+  background: var(--accent-dim) !important;
+}
+
+.cm-autocal-stopped-line {
+  background: rgba(153, 163, 179, 0.16) !important;
+}
+
+.cm-autocal-error-line {
+  background: var(--danger-dim) !important;
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+/* ---------- CodeMirror dark theme (scoped to this app's two editors) ---------- */
+
+#code-editor-container .CodeMirror,
+#autocal-editor-container .CodeMirror {
+background: var(--bg-canvas);
+color: var(--text-primary);
+font-family: var(--font-mono);
+}
+#code-editor-container .CodeMirror-gutters,
+#autocal-editor-container .CodeMirror-gutters {
+background: var(--bg-elevated);
+border-right: 1px solid var(--border);
+}
+#code-editor-container .CodeMirror-linenumber,
+#autocal-editor-container .CodeMirror-linenumber {
+color: var(--text-muted);
+}
+#code-editor-container .CodeMirror-cursor,
+#autocal-editor-container .CodeMirror-cursor {
+border-left: 1px solid var(--accent-strong);
+}
+#code-editor-container .CodeMirror-selected,
+#autocal-editor-container .CodeMirror-selected {
+background: var(--accent-dim) !important;
+}
+#code-editor-container .cm-comment,
+#autocal-editor-container .cm-comment {
+color: var(--text-muted);
+font-style: italic;
+}
+#code-editor-container .cm-keyword,
+#autocal-editor-container .cm-keyword {
+color: var(--accent-strong);
+font-weight: 600;
+}
+#code-editor-container .cm-variable-2,
+#autocal-editor-container .cm-variable-2 {
+color: #6fb3e0;
+}
+#code-editor-container .cm-number,
+#autocal-editor-container .cm-number {
+color: var(--ok);
+}
+#code-editor-container .cm-atom,
+#autocal-editor-container .cm-atom {
+color: #c48ce0;
+}
+#code-editor-container .cm-string,
+#autocal-editor-container .cm-string {
+color: #d4a35a;
+}
+
+/* ---------- RoR Terminal ---------- */
+/* Deliberately its own palette - a CRT screen inside the tool, not chrome. */
+
+.terminal-screen {
+  margin: 6px 0 0 0;
+  padding: 4px 6px;
+  background: var(--terminal-bg);
+  color: var(--terminal-green);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  white-space: pre;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.terminal-screen.terminal-repeating {
+  color: var(--terminal-amber);
+}
+
+#terminal-dialog {
+width: 640px;
+max-width: 92vw;
+padding: 14px;
+}
+
+.terminal-screen-large {
+  width: 100%;
+  height: 320px;
+  font-size: 0.85rem;
+  margin-top: 0;
+}
+
+.terminal-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  background: var(--terminal-bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+}
+
+.terminal-prompt-label {
+  color: var(--terminal-green);
+  font-family: 'Courier New', Courier, monospace;
+}
+
+#terminal-dialog-input {
+flex: 1 1 auto;
+background: var(--terminal-bg);
+color: var(--terminal-green);
+border: none;
+font-family: 'Courier New', Courier, monospace;
+font-size: 0.85rem;
+outline: none;
+}
+
+/* ---------- Button Panel ---------- */
+
+.button-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.button-panel-btn {
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.button-panel-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.button-panel-btn.pressed {
+  background: var(--accent);
+  border-color: var(--accent-strong);
+  color: var(--accent-ink);
+}
+
+.button-panel-placeholder {
+  width: 40px;
+  height: 40px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  opacity: 0.5;
+}
+
+/* ---------- AUTOCAL debugger ---------- */
+
+#autocal-debug-dialog {
+  width: 900px;
+  max-width: 94vw;
+  padding: 14px;
+}
+
+#autocal-debug-dialog .autocal-toolbar {
+  flex-wrap: wrap;
+}
+
+.debug-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 10px;
+  height: 470px;
+  margin-bottom: 8px;
+}
+
+.debug-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 2px;
+}
+
+.debug-panel {
+  flex: 0 0 auto; /* never shrink below content: the side column scrolls instead of clipping */
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  min-height: 0;
+}
+
+.debug-grid > .debug-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.debug-panel h3 {
+  margin: 0 0 6px 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.debug-meta {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-left: 6px;
+}
+
+.debug-listing {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  min-height: 0;
+}
+
+.debug-line {
+  display: flex;
+  gap: 8px;
+  white-space: pre;
+  padding: 0 4px;
+}
+
+.debug-lineno {
+  flex: 0 0 3ch;
+  text-align: right;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.debug-code {
+  color: var(--text-primary);
+}
+
+.debug-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.debug-kv .debug-key,
+.debug-name {
+  color: var(--text-secondary);
+}
+
+.debug-value {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--accent-strong);
+  padding: 2px 4px;
+  border-radius: 2px;
+}
+
+.debug-empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Name/value rows share two columns, so every value lines up. */
+.debug-rows {
+  display: grid;
+  grid-template-columns: fit-content(20ch) minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+}
+
+.debug-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.debug-row .debug-name {
+  word-break: break-all;
+  color: #6fb3e0;
+}
+
+.debug-row .debug-val {
+  white-space: pre-wrap;
+  word-break: break-all;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+/* Syntax colours in the program listing (same palette as the editor) */
+.debug-code .tok-comment { color: var(--text-muted); font-style: italic; }
+.debug-code .tok-keyword { color: var(--accent-strong); font-weight: 600; }
+.debug-code .tok-var { color: #6fb3e0; }
+.debug-code .tok-number { color: var(--ok); }
+.debug-code .tok-atom { color: #c48ce0; }
+
+.debug-changed {
+  background: var(--accent-dim);
+}
